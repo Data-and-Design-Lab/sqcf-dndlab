@@ -10,6 +10,7 @@
     "db:migrate": "cross-env TS_NODE_COMPILER_OPTIONS=\"{\\\"module\\\":\\\"commonjs\\\"}\" knex migrate:latest",
     "db:migrate:undo": "cross-env TS_NODE_COMPILER_OPTIONS=\"{\\\"module\\\":\\\"commonjs\\\"}\" knex migrate:down",
     "db:migrate:make": "cross-env TS_NODE_COMPILER_OPTIONS=\"{\\\"module\\\":\\\"commonjs\\\"}\" knex migrate:make",
+    "db:seed": "cross-env TS_NODE_COMPILER_OPTIONS=\"{\\\"module\\\":\\\"commonjs\\\"}\" ts-node prisma/seed.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
