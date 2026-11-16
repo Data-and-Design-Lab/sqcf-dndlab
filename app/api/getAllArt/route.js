@@ -1,4 +1,5 @@
 import prisma from '@/api/prismaClient';
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
