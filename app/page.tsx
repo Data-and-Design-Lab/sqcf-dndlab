@@ -176,12 +176,7 @@ export default function Home() {
       }
     };
 
-    const fetchDataTimeout = setTimeout(() => {
-      fetchData(); // Call fetchData after the timeout
-    }, 2500);
-
-    return () => clearTimeout(fetchDataTimeout);
-
+    fetchData();
   }, [router]);
 
   if (!isReady || isLoading) return <LoadingScreen />;

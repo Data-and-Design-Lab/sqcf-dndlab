@@ -238,8 +238,7 @@ export default function Category() {
     }
 
     setIsSearchLoading(true);
-    // Simulate fetching data
-    setTimeout(() => {
+    {
       // Enhance items with a source field for identification
       const allItems = [
         ...(arts.map((item) => ({ ...item, source: "Art" })) as (Art &
@@ -278,7 +277,7 @@ export default function Category() {
 
       setSearchResults(matchedItems); // Update with filtered items
       setIsSearchLoading(false);
-    }, 2500);
+    }
   };
 
   const handleSearch = (e: any) => {
@@ -321,8 +320,8 @@ export default function Category() {
   const [error, setError] = useState("");
   const [isReady, setIsReady] = useState(false);
 
+  // Search as the query changes (debounced); data is already loaded once on mount
   useEffect(() => {
-    // Define the debounced function directly inside the effect
     const debouncedPerformSearch = debounce(() => {
       performSearch(searchQuery);
     }, 500);
@@ -331,15 +330,22 @@ export default function Category() {
       debouncedPerformSearch();
     }
 
+    return () => debouncedPerformSearch.cancel();
+  }, [searchQuery]);
+
+  // Load all content once, with the six requests in parallel
+  useEffect(() => {
     // Requires update on new categories insert
     const fetchData = async () => {
       try {
-        const response = await axios.get("/api/getAllArt");
-        const response2 = await axios.get("/api/getAllBookCovers");
-        const response3 = await axios.get("/api/getAllPosters");
-        const response4 = await axios.get("/api/getAllIllustrations");
-        const response5 = await axios.get("/api/getAllWritingByQC");
-        const response6 = await axios.get("/api/getAllWritingOnQC");
+        const [response, response2, response3, response4, response5, response6] = await Promise.all([
+          axios.get("/api/getAllArt"),
+          axios.get("/api/getAllBookCovers"),
+          axios.get("/api/getAllPosters"),
+          axios.get("/api/getAllIllustrations"),
+          axios.get("/api/getAllWritingByQC"),
+          axios.get("/api/getAllWritingOnQC"),
+        ]);
         setArts(response.data);
         setBookCovers(response2.data);
         setPosters(response3.data);
@@ -353,15 +359,8 @@ export default function Category() {
         setIsLoading(false);
       }
     };
-    const fetchDataTimeout = setTimeout(() => {
-      fetchData(); // Call fetchData after the timeout
-    }, 2500);
-
-    return () => {
-      clearTimeout(fetchDataTimeout);
-      debouncedPerformSearch.cancel();
-    }
-  }, [searchQuery]);
+    fetchData();
+  }, []);
 
   if (!isReady || isLoading) return <LoadingScreen />;
   if (error) return <ErrorScreen />;

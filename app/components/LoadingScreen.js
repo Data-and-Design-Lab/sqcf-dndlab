@@ -12,30 +12,15 @@ const quotes = [
 ];
 
 const LoadingScreen = () => {
-  const [randomQuote, setRandomQuote] = useState(quotes[0]); // Set an initial quote
-  const [showLoading, setShowLoading] = useState(true);
+  const [randomQuote, setRandomQuote] = useState(quotes[0]); // Same first quote on server and client
 
+  // Pick a random quote after mount. The parent unmounts this screen as soon as its data is ready.
   useEffect(() => {
-    // Function to select a random quote
-    const getRandomQuote = () => {
-      const randomIndex = Math.floor(Math.random() * quotes.length);
-      setRandomQuote(quotes[randomIndex]);
-      setTimeout(() => setShowLoading(false), 5000); // Minimum duration
-    };
-
-    // Call the function to get a random quote after a short delay
-    const timer = setTimeout(getRandomQuote, 5000); // Adjust the delay as necessary
-
-    // Clean up the timer to avoid memory leaks
-    return () => clearTimeout(timer);
+    setRandomQuote(quotes[Math.floor(Math.random() * quotes.length)]);
   }, []);
 
   return (
-    <div
-      className={`flex flex-col justify-center items-center lg:h-screen h-[100dvh] bg-black ${
-        showLoading ? '' : 'hidden'
-      }`}
-    >
+    <div className="flex flex-col justify-center items-center lg:h-screen h-[100dvh] bg-black">
       {/* Loading text */}
       <div className="text-white lg:mb-8 mb-20 lg:text-[2em] text-2xl text-center w-[85%] leading-tight appear">
         {randomQuote}

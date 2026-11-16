@@ -30,6 +30,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      # Resized images from next/image survive rebuilds and restarts
+      - imagecache:/app/.next/cache/images
     # Bound to localhost only. Docker bypasses ufw, so never publish on 0.0.0.0.
     # Tailscale forwards tailnet port 3000 to this port (see `tailscale serve`).
     ports:
@@ -37,3 +40,4 @@ services:
 
 volumes:
   pgdata:
+  imagecache:

@@ -1,0 +1,7 @@
+The admin panel is at https://sqcf.dndlab.xyz/dev/view. Log in with the admin password from .env on the server, the NEXT_PUBLIC_ACCESS_PASSWORD value.
+
+The pages for adding content:
+
+Add artwork: https://sqcf.dndlab.xyz/dev/insertArt
+Add graphics (book covers, posters, illustrations): https://sqcf.dndlab.xyz/dev/insertGraphics
+Add writings: https://sqcf.dndlab.xyz/dev/insertWritings

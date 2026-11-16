@@ -55,11 +55,7 @@ export default function Writing({ params }: { params: { writingId: string } }) {
         setIsLoading(false);
       }
     };
-    const fetchDataTimeout = setTimeout(() => {
-      fetchData(); // Call fetchData after the timeout
-    }, 2500);
-
-    return () => clearTimeout(fetchDataTimeout);
+    fetchData();
   }, []);
 
   if (!isReady || isLoading) return <LoadingScreen />;

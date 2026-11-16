@@ -61,13 +61,6 @@ export default function About() {
       setIsLoading(false);
       setIsReady(true);
     });
-
-    const fetchDataTimeout = setTimeout(() => {
-      preloadImages(); // Call fetchData after the timeout
-    }, 2500);
-
-    return () => clearTimeout(fetchDataTimeout);
-
   }, []);
 
   if (!isReady || isLoading) return <LoadingScreen />;
