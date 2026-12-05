@@ -47,3 +47,6 @@ backups/
 
 # Original artwork files extracted from the Art zip (kept locally, not in git)
 /Art/
+
+# Client material folder (pictures, sheets, Word files), read by scripts/gallery-import; kept locally, not in git
+/SQCF-ArtGallery/

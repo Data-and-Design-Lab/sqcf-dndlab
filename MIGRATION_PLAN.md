@@ -27,11 +27,17 @@ Hairpin check passed: the app container fetches its own `/media` URL (200, 14502
 
 **Step 7 done (switch-over is live):** rebuilt; `Batch 2 run: 1 migrations`, Next.js Ready. Verified from outside: all public APIs return `https://sqcf.dndlab.xyz/media/...` links (87, no S3 left); 85 of 87 load (the 2 missing book covers `book_covers/IMG_7953.jpg`, `book_covers/IMG_7964.jpg` are 404 as expected); image optimizer 200; `/admin` → login, `/dev/*` → `/admin`, admin API without login 401, old `/api/addPoster` 404. Visitors whose DNS still caches the old VPS address get 404 for direct `/media` links until their cache expires (Namecheap had the old record cached up to ~30 min).
 
-**Backlog A (4 bugs) fixed in code on the PC, not committed or deployed** (see section 8).
+**Backlog A (4 bugs) fixed and LIVE** (commit `2d8612c`, deployed 2026-12-05; backup
+`~/sqcf-backup-before-featured-2026-12-05.sql`; `Batch 3 run: 1 migrations`). Verified live: landing has the same 7
+paintings in order, home = COLLECTING SHAPLA, public lists sorted by date added, all pages 200.
 
-**Next step:** user commits/pushes the A fixes (or asks Claude to), then on the server: back up the DB, `git pull`,
-`docker compose -f docker-compose.prod.yaml up -d --build` (runs migration `20261205130000_featured_art`). Still open:
-step 8 (browser test of the admin), step 4d (VPS forwarding) after ~1 day.
+**Client material folder imported into the code (2026-12-05, NOT committed/deployed yet)**: see section 9. New public
+categories (backlog B + Juvenile Literature from C), Tahera Khanam page, and an import script with 127 new items.
+
+**Next step:** (1) user commits + pushes; (2) server: `cd ~/app/sqcf-dndlab && git pull && docker compose -f
+docker-compose.prod.yaml up -d --build` (no migration this time); (3) on the PC (has `SQCF-ArtGallery/`):
+`node scripts/gallery-import/import.mjs --dry-run`, then without `--dry-run` (asks for the admin password; uploads
+~128 MB). Still open: step 8 (browser test of the admin), step 4d (VPS forwarding) from ~2026-12-06, backlog F (backups).
 
 ---
 
@@ -200,7 +206,12 @@ Expect `Batch 2 run: 1 migrations`, then Next.js `Ready`.
 ## 6. Daily workflow (after deploy)
 
 - **Content (text, pictures, videos):** only at https://sqcf.dndlab.xyz/admin.
-- **Code:** edit on the PC or laptop, `git push`, then on the server run `cd ~/app/sqcf-dndlab && git pull && docker compose -f docker-compose.prod.yaml up -d --build`.
+- **Code:** edit on the PC or laptop, `git push`, then right after logging in to the server run this update command
+  (works from any folder; pulls, rebuilds, applies new migrations on start, then shows the last log lines):
+  ```bash
+  cd ~/app/sqcf-dndlab && git pull && docker compose -f docker-compose.prod.yaml up -d --build && sleep 20 && docker compose -f docker-compose.prod.yaml logs app --tail 15
+  ```
+  A new migration shows as `Batch N run: 1 migrations`; then Next.js `Ready`. Back up the DB first when the update includes a migration.
 - **Fresh data locally:** `npm run db:pull`. This overwrites the local DB, which is fine because the server is the truth.
 - **DB structure changes:** add a Knex migration in `migrations/` (`npm run db:migrate:make name`), run `npm run db:migrate` locally, and update `prisma/schema.prisma` to match. The server applies it on the next rebuild.
 - **A new category or field:** add the column (migration and Prisma), then add it in `app/lib/collections.ts`. The admin forms, table, CSV import and API pick it up automatically.
@@ -232,13 +243,16 @@ Expect `Batch 2 run: 1 migrations`, then Next.js `Ready`.
 | `scripts/db-pull.mjs` | `npm run db:pull` |
 | `docker-compose.prod.yaml`, `.env.example.prod` | Production config (media mount, admin password) |
 | `.env.example` | Laptop/PC config template |
+| `app/lib/gallery.ts` | Contents-page categories shown with the generic grid (Prints, Logos, Portraits, Tahera ...) |
+| `app/api/getGallery/[collection]/route.ts` | Public read API for those categories (allow-list of admin collection keys) |
+| `scripts/gallery-import/` | `build-manifest.py` (client sheets/Word files -> `manifest.json`), `import.mjs` (adds them via the admin API) |
 
 
 ## 8. Backlog: missing / half-done features (audit 2026-12-05)
 
 Found by reading the public pages against the admin. Nothing here is started yet; the user decides the order.
 
-**A. Bugs on the live site: FIXED 2026-12-05 (code only, not committed/deployed yet)**
+**A. Bugs on the live site: FIXED and deployed 2026-12-05 (commit `2d8612c`)**
 1. Pagination: one `categoryItemCount()` + `totalPages` in `app/main/contents/page.tsx` drive the page count and
    next/previous for every category (Drawings/Sketches page 2, Writings on QC, Poems, Prose).
 2. Public order: every `getAll*` sorts by `PUBLIC_ORDER` (`app/lib/order.ts`: createdAt asc, then id), the order
@@ -254,19 +268,19 @@ Found by reading the public pages against the admin. Nothing here is started yet
 Tested on a throwaway DB copy: migration up/down, rename/move/remove/home-tick via the admin API, fallback, public order
 stable across edits; `tsc` clean, build passes. The PC's local DB has both new migrations applied.
 
-**B. In the admin but not on the public site (11 of 19 categories; all 0 records today)**
+**B. DONE in code 2026-12-05 (not deployed; see section 9).** Was: in the admin but not on the public site (11 of 19 categories; all 0 records)
 Prints, Layouts (menu items greyed out), Logos, Portraits, Textiles & Garments, Calligraphy & Typography, Master Heads &
 Page Makeup, Record Sleeves & Crest Design (greyed out), Photographs (no menu item), Tahera Khanam painting + writing
 (greyed out). Needs: one generic public API driven by `app/lib/collections.ts`, and the 1,400-line contents page made
 config-driven so every category shows up automatically.
 
-**C. Writing sub-categories** Juvenile Literature, Story, Letters are greyed out in the menu; the admin category list
+**C. Juvenile Literature DONE in code 2026-12-05 (12 rhymes in the import). Story/Letters: no material yet.** Was: Juvenile Literature, Story, Letters are greyed out in the menu; the admin category list
 only offers Poems/Prose. Needs: add the options + filters (small), plus content.
 
 **D. Videos/PDFs** can be uploaded and attached in the admin, but public pages only render images. Needs: video player
 in cards and the lightbox, PDF link; decide which categories (or a new "Videos" category) hold videos.
 
-**E. Placeholder pages** The 5 people pages under `/main/about/*` say "Under Development"; navbar "Catalog" and
+**E. Placeholder pages** Tahera Khanam's page DONE in code 2026-12-05 (bio from the client's docx). The other 4 people pages under `/main/about/*` say "Under Development"; navbar "Catalog" and
 "Biography" go nowhere. Needs content from the user (bios, photos, what Catalog/Biography should be).
 
 **F. Operations**
@@ -279,7 +293,43 @@ in cards and the lightbox, PDF link; decide which categories (or a new "Videos" 
 **G. Polish (optional)** Site metadata is just "SQCF" (no description or share images); the landing page reloads the
 whole page on every next/back; leftover `console.log`s.
 
-## 9. Log
+## 9. Client material folder `SQCF-ArtGallery/` (2026-12-05)
+
+387 MB folder from the client (pictures, `QC *.xlsx` sheets, Word files). **Not in git** (`.gitignore`); it is on the
+PC only. The "Database Design/*.xlsx" sheets are what the live DB was built from; the newer top-level `QC ART.xlsx`,
+`QC Graphic Design.xlsx`, `QC Other categories.xlsx` and the Word files hold much more.
+
+**Code (done, tested, not deployed):**
+- Contents page: Print, Layout of Painting, Logos, Portrait, Textiles & Garments, Calligraphy & Typography, Master Heads,
+  Record Sleeves & Crest Design, Juvenile Literature, Tahera Khanam > Painting enabled; new top-level "Photographs".
+  One generic grid (`app/lib/gallery.ts`), counts in the header, search includes them, `?category=<name>` opens a
+  category. Master heads are shown whole (wide banners). Menu buttons no longer wrap.
+- Paintings: the critic's text + source (already in the DB, `description`/`publication`) now shows in the lightbox.
+- Writing page: Poems/Juvenile Literature get the two-column verse layout (it checked `'Poem'`, the DB says `Poems`);
+  empty date/tags lines hidden; "Go Back" returns to the same category.
+- Admin: writings category list has "Juvenile Literature".
+- `/main/about/tahera`: biography (Bangla, from `About the Foundation/Tahera-Khanam text.docx`) + photo + link to her paintings.
+
+**Content (`scripts/gallery-import/manifest.json`, 150 entries, 127 new; the rest are already live and skipped):**
+14 drawings, 1 print, 2 layouts, 56 posters, 5 logos, 7 master heads, 1 calligraphy, 6 portraits, 5 record sleeves,
+5 textiles, 1 photograph, 5 Tahera paintings, 7 poems + 12 juvenile rhymes (from `Poems.docx`, `Chhora.docx`;
+untitled ones use their first line as title). Plus one fix: "আঁকার বন্ধু, লেখার বন্ধু" date 1/12/2027 -> 1/12/2017.
+Tested end to end on a DB copy: 127 added, rerun adds 0, all pages 200, screenshots checked.
+
+**Matching notes / judgement calls (editable in the admin):** sheet file names (`PS_IMG_4704`) are matched to folder
+files by number; portraits by name (sheet P-numbers differ from the files); 3 master heads matched by looking at the
+pictures, 4 more master-head pictures have no row (Jugantor, Bhorer Kagoj, Uttaradhikar, Ajker Kagoj; title = the
+paper's name in the picture). Tahera's English titles/media are plain translations of the Bangla sheet. Layouts have no
+title in the sheet ("Untitled"). Logo/master-head titles are "English (Bangla)" (those tables have no Bangla title column).
+The textile sheet's shop links and quotes have no column in the `textiles` table and were left out.
+
+**Left out (no picture or no row):** 26 drawing pictures without a sheet row (listed by `build-manifest.py`), 17 poster
+rows and a few others without a picture, photograph CP2 (no row). `About the Foundation/SQCF Trustee board.docx`
+contains an unrelated job cover letter, not trustee info. `SQCF Wordpress Site/*.zip` is only the WordPress backup
+plugin's code (no site content). `Selective Painting text for Website.pdf` = the 7 painting texts already in the DB.
+The poem "ঘরে ফেরার দিন মনে" has `** সেন্টারে` in the source (unreadable word), kept as is.
+
+## 10. Log
 - **2026-12-05** Investigated the S3 bucket, server and Caddy; agreed the plan; built the admin panel, media storage, migration and sync script; tested locally. While testing on a copy of the DB, found and fixed a migration bug: an untyped parameter made Postgres use regex `substring` and blank the links. Not committed yet.
 - **2026-12-05** Runbook step 1 done on the server: DB backup `~/sqcf-backup-before-media-2026-12-05.sql` (346K).
 - **2026-12-05** Code pushed to `master`. Runbook step 2 done: `/srv/sqcf-media` created.
@@ -293,3 +343,5 @@ whole page on every next/back; leftover `console.log`s.
 - **2026-12-05** Step 7 done: rebuilt, migration ran, live site now uses /srv/sqcf-media. 85/87 pictures load (2 already missing). Admin protected; old endpoints gone.
 - **2026-12-05** Audited missing/half-done features; listed them in section 8 (Backlog).
 - **2026-12-05** Fixed backlog A (pagination, public order, admin-controlled landing/home artworks, search). Tested locally on a DB copy; not deployed.
+- **2026-12-05** Backlog A deployed (`Batch 3 run: 1 migrations`) and verified on the live site.
+- **2026-12-05** Went through `SQCF-ArtGallery/`: enabled the 11 empty public categories + Juvenile Literature, Tahera Khanam page, painting texts in the lightbox, verse layout fix; import script for 127 new items. Tested on a DB copy; not committed or deployed (section 9).

@@ -62,6 +62,12 @@ export default function Writing({ params }: { params: { writingId: string } }) {
 
   Fancybox.bind("[data-fancybox]", {});
 
+  // Poems and rhymes get the two-column layout (text beside the picture).
+  const isVerse = ["Poems", "Juvenile Literature"].includes(writings[0].category);
+  const backHref = `/main/contents?category=${encodeURIComponent(writings[0].category)}`;
+  const tagsEn = writings[0].tags.filter(Boolean);
+  const tagsBn = writings[0].tags_Bangla.filter(Boolean);
+
   return (
     <main className="text-white bg-black">
       <div className="h-full w-full">
@@ -79,20 +85,22 @@ export default function Writing({ params }: { params: { writingId: string } }) {
                 <h1 className="text-base mb-2">
                   {writings[0].subtitle}
                 </h1>
-                <h1 className="text-sm mb-8">
-                  Published On: {writings[0].date}
-                </h1>
+                {writings[0].date && (
+                  <h1 className="text-sm mb-8">
+                    Published On: {writings[0].date}
+                  </h1>
+                )}
               </div>
               <div className="lg:block hidden">
-                <Link href='/main/contents' className="bg-zinc-900 p-4 rounded-sm hover:bg-zinc-700 whitespace-nowrap w-full">Go Back</Link>
+                <Link href={backHref} className="bg-zinc-900 p-4 rounded-sm hover:bg-zinc-700 whitespace-nowrap w-full">Go Back</Link>
               </div>
             </div>
 
-            <hr className={`${writings[0].category=='Poem' ? 'lg:mb-20 mb-12' : 'mb-2'} `}></hr>
+            <hr className={`${isVerse ? 'lg:mb-20 mb-12' : 'mb-2'} `}></hr>
 
-            <div className={`grid grid-cols-1 ${writings[0].category=='Poem' ? 'lg:grid-cols-2' : 'lg:grid-cols-1'} gap-4 anim-appear-7`}>
+            <div className={`grid grid-cols-1 ${isVerse ? 'lg:grid-cols-2' : 'lg:grid-cols-1'} gap-4 anim-appear-7`}>
 
-              <div className={`order-2 ${writings[0].category=='Poem' ? 'lg:order-1' : 'lg:order-2'}`}>
+              <div className={`order-2 ${isVerse ? 'lg:order-1' : 'lg:order-2'}`}>
                 <div className="bangla-font text-xl pb-8 lg:leading-10 text-justify pr-2 text-zinc-300">
                   {writings[0].text.split("\n").map((line, index) => (
                     <React.Fragment key={index}>
@@ -103,7 +111,7 @@ export default function Writing({ params }: { params: { writingId: string } }) {
                 </div>
               </div>
 
-              <div className={`order-1 ${writings[0].category=='Poem' ? 'lg:order-2' : 'lg:order-1'}`}>
+              <div className={`order-1 ${isVerse ? 'lg:order-2' : 'lg:order-1'}`}>
                 <a
                   data-fancybox
                   data-src={`${writings[0].imageUrl}`}
@@ -120,7 +128,7 @@ export default function Writing({ params }: { params: { writingId: string } }) {
                       width={500}
                       height={500}
                       objectFit="cover"
-                      className={`${writings[0].category=='Poem' ? 'w-full h-fit' : 'w-fit h-fit my-6'} object-cover mb-2 transition-all duration-500 ease-in-out group-hover:brightness-[.2] group-hover:border-8`}
+                      className={`${isVerse ? 'w-full h-fit' : 'w-fit h-fit my-6'} object-cover mb-2 transition-all duration-500 ease-in-out group-hover:brightness-[.2] group-hover:border-8`}
                     />
                   ) : (
                     <div></div>
@@ -128,13 +136,17 @@ export default function Writing({ params }: { params: { writingId: string } }) {
                 </a>
                 <p className="bangla-font text-lg">{writings[0].imageAlt}</p>
 
-                <div className={`${writings[0].imageUrl=='' && writings[0].category=='Poem' ? 'm-0' : 'my-4'}`}>
-                  <p className="bangla-font text-lg text-amber-200 py-2">
-                    English Tags: {writings[0].tags.join(", ")}
-                  </p>
-                  <p className="bangla-font text-lg text-amber-200 py-2">
-                    Bangla Tags: {writings[0].tags_Bangla.join(", ")}
-                  </p>
+                <div className={`${writings[0].imageUrl=='' && isVerse ? 'm-0' : 'my-4'}`}>
+                  {tagsEn.length > 0 && (
+                    <p className="bangla-font text-lg text-amber-200 py-2">
+                      English Tags: {tagsEn.join(", ")}
+                    </p>
+                  )}
+                  {tagsBn.length > 0 && (
+                    <p className="bangla-font text-lg text-amber-200 py-2">
+                      Bangla Tags: {tagsBn.join(", ")}
+                    </p>
+                  )}
                 </div>
 
                 {writings[0].link !== "" && (
@@ -150,7 +162,7 @@ export default function Writing({ params }: { params: { writingId: string } }) {
                   </div>
                 )}
 
-                {writings[0].category!=='Poem' && (
+                {!isVerse && (
                   <hr className="text-white my-8"></hr>
                 )}
 
@@ -161,7 +173,7 @@ export default function Writing({ params }: { params: { writingId: string } }) {
             <hr className="my-8"></hr>
 
             <div className="block w-full mb-2">
-              <Link href='/main/contents' className="bg-zinc-900 p-3 rounded-sm hover:bg-zinc-700 text-center block">Go Back</Link>
+              <Link href={backHref} className="bg-zinc-900 p-3 rounded-sm hover:bg-zinc-700 text-center block">Go Back</Link>
             </div>
 
             {/* Navbar */}

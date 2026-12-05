@@ -15,6 +15,10 @@ import { FaArrowLeftLong } from "react-icons/fa6";
 import { AiOutlineLoading } from "react-icons/ai";
 import { debounce } from "lodash";
 import Navbar from "@/components/navbar";
+import { GALLERY, GALLERY_FETCH_KEYS, GalleryItem, descriptionCaption, findGallery, galleryCaption, galleryLines } from "@/lib/gallery";
+
+// Writings by QC are split by their category field.
+const WRITING_CATEGORIES = ["Poems", "Prose", "Juvenile Literature"];
 // import levenshtein from "fast-levenshtein";
 
 interface Art {
@@ -123,6 +127,7 @@ export default function Category() {
   const [illustrations, setIllustrations] = useState<Illustration[]>([]);
   const [writingsByQC, setWritingsByQC] = useState<WritingByQC[]>([]);
   const [writingsOnQC, setWritingsOnQC] = useState<WritingOnQC[]>([]);
+  const [gallery, setGallery] = useState<Record<string, GalleryItem[]>>({});
   const [isArtOpen, setIsArtOpen] = useState(false);
   const [isGPOpen, setIsGPOpen] = useState(false);
   const [isWriteOpen, setIsWriteOpen] = useState(false);
@@ -150,10 +155,28 @@ export default function Category() {
         return writingsOnQC.length;
       case "Poems":
       case "Prose":
+      case "Juvenile Literature":
         return writingsByQC.filter((w) => w.category === category).length;
       default:
-        return 0;
+        return galleryItems(category).length;
     }
+  };
+
+  // Items of one of the generic gallery categories (see lib/gallery.ts).
+  function galleryItems(category: string): GalleryItem[] {
+    const g = findGallery(category);
+    if (!g) return [];
+    if (g.key.startsWith("art:")) {
+      const type = g.key.slice(4);
+      return arts.filter((a) => a.type === type) as unknown as GalleryItem[];
+    }
+    return gallery[g.key] ?? [];
+  }
+
+  const selectCategory = (category: string) => {
+    setCurrentIndex(0);
+    setCurrentPage(1);
+    setselectedCategory(category);
   };
   const totalPages = Math.max(1, Math.ceil(categoryItemCount(selectedCategory) / itemsPerPage));
 
@@ -186,7 +209,9 @@ export default function Category() {
   type ExtendedPoster = Poster & SearchResultBase;
   type ExtendedIllustration = Illustration & SearchResultBase;
   type ExtendedWriting = WritingByQC & WritingOnQC & SearchResultBase;
+  type ExtendedGallery = GalleryItem & SearchResultBase;
   type SearchResult =
+    | ExtendedGallery
     | ExtendedArt
     | ExtendedBookCover
     | ExtendedPoster
@@ -236,10 +261,15 @@ export default function Category() {
           ...item,
           source: "WritingOnQC",
         })) as (WritingOnQC & WritingByQC & SearchResultBase)[]),
+        // Gallery tables (the art: ones are already in arts); source = the category name.
+        ...GALLERY.filter((g) => !g.key.startsWith("art:")).flatMap((g) =>
+          galleryItems(g.name).map((item) => ({ ...item, source: g.name }) as ExtendedGallery)
+        ),
       ];
       const matchedItems = allItems.filter(
         (item) =>
           item.title.toLowerCase().includes(query.toLowerCase()) ||
+          ("title_Bangla" in item && item.title_Bangla?.includes(query)) ||
           // item.tags.some(tag => calculateSimilarity(tag, query) >= (100 - similarityThreshold)) ||
           // item.tags_Bangla.some(tag => calculateSimilarity(tag, query) >= (100 - similarityThreshold))
           item.tags.some((tag) =>
@@ -278,7 +308,7 @@ export default function Category() {
 
     // Directly use the item's type as the category name if it's from the Art source
     if (item.source === "Art" && "type" in item) {
-      categoryName = capitalizeFirstLetter(item.type);
+      categoryName = item.type === "layouts" ? "Layouts of Paintings" : capitalizeFirstLetter(item.type);
     }
 
     // Initialize the category array if it does not exist
@@ -342,6 +372,20 @@ export default function Category() {
         setIllustrations(response4.data);
         setWritingsByQC(response5.data);
         setWritingsOnQC(response6.data);
+
+        // Smaller categories: one failing request must not break the page.
+        const lists = await Promise.all(
+          GALLERY_FETCH_KEYS.map((key) =>
+            axios.get(`/api/getGallery/${key}`).then((r) => r.data as GalleryItem[]).catch(() => [] as GalleryItem[])
+          )
+        );
+        setGallery(Object.fromEntries(GALLERY_FETCH_KEYS.map((key, i) => [key, lists[i]])));
+
+        // ?category=<name> opens that category (e.g. linked from the Tahera Khanam page).
+        const wanted = new URLSearchParams(window.location.search).get("category");
+        const known = ["Paintings", "Drawings", "Sketches", "Book Covers", "Posters", "Illustrations & Cards",
+          "Writings on QC", ...WRITING_CATEGORIES, ...GALLERY.map((g) => g.name)];
+        if (wanted && known.includes(wanted)) setselectedCategory(wanted);
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
@@ -418,7 +462,15 @@ export default function Category() {
                         ).length
                       }
                     </span>{" "}
-                    Prose
+                    Prose |{" "}
+                    <span className="text-amber-200">
+                      {
+                        writingsByQC.filter(
+                          (writing) => writing.category === "Juvenile Literature"
+                        ).length
+                      }
+                    </span>{" "}
+                    Juvenile Literature
                   </h1>
                   <h1 className="text-sm mb-1 custom-font text-right">
                     <span className="text-amber-200">
@@ -442,6 +494,14 @@ export default function Category() {
                     </span>{" "}
                     Illustrations{" "}
                   </h1>
+                  <h1 className="text-sm mb-1 custom-font text-right">
+                    {GALLERY.filter((g) => galleryItems(g.name).length > 0).map((g, i) => (
+                      <React.Fragment key={g.name}>
+                        {i > 0 && " | "}
+                        <span className="text-amber-200">{galleryItems(g.name).length}</span> {g.name}
+                      </React.Fragment>
+                    ))}
+                  </h1>
                 </div>
               </div>
 
@@ -455,7 +515,7 @@ export default function Category() {
                     {/* Art */}
                     <div className="relative mt-2 w-auto">
                       <button
-                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center"
+                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center whitespace-nowrap"
                         type="button"
                         onClick={() => setIsArtOpen(!isArtOpen)}
                       >
@@ -515,13 +575,21 @@ export default function Category() {
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Prints");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Print
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Layouts of Paintings");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Layout of Painting
                           </a>
@@ -532,7 +600,7 @@ export default function Category() {
                     {/* Graphics Design */}
                     <div className="relative mt-2 w-auto">
                       <button
-                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center"
+                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center whitespace-nowrap"
                         type="button"
                         onClick={() => setIsGPOpen(!isGPOpen)}
                       >
@@ -592,37 +660,61 @@ export default function Category() {
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Logos");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Logos
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Portraits");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Portrait
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Textiles & Garments");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Textiles & Garments
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Calligraphy & Typography");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Calligraphy & Typography
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Master Heads & Page Makeup");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Master Heads & Page Makeup
                           </a>
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Record Sleeves & Crest Design");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Record Sleeves & Crest Design
                           </a>
@@ -633,7 +725,7 @@ export default function Category() {
                     {/* Writing */}
                     <div className="relative mt-2 w-auto">
                       <button
-                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center"
+                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center whitespace-nowrap"
                         type="button"
                         onClick={() => setIsWriteOpen(!isWriteOpen)}
                       >
@@ -699,7 +791,7 @@ export default function Category() {
                               setCurrentPage(1);
                               setselectedCategory("Juvenile Literature");
                             }}
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Juvenile Literature
                           </a>
@@ -722,7 +814,7 @@ export default function Category() {
                     {/* Tahera Khanam */}
                     <div className="relative mt-2 w-auto">
                       <button
-                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center"
+                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center whitespace-nowrap"
                         type="button"
                         onClick={() => setIsTaheraOpen(!isTaheraOpen)}
                       >
@@ -746,7 +838,11 @@ export default function Category() {
                         <div className="w-auto mt-2 bg-black">
                           <a
                             href=""
-                            className="block px-4 py-2 text-base text-zinc-600 pointer-events-none"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectCategory("Tahera Khanam's Paintings");
+                            }}
+                            className="block px-4 py-2 text-base text-zinc-300 hover:text-white"
                           >
                             Painting
                           </a>
@@ -758,6 +854,17 @@ export default function Category() {
                           </a>
                         </div>
                       )}
+                    </div>
+
+                    {/* Creative Photographs */}
+                    <div className="relative mt-2 w-auto">
+                      <button
+                        className="text-zinc-300 hover:text-white text-2xl custom-font px-4 py-2.5 text-center inline-flex items-center whitespace-nowrap"
+                        type="button"
+                        onClick={() => selectCategory("Creative Photographs")}
+                      >
+                        Photographs
+                      </button>
                     </div>
                   </div>
                   <hr className="my-4 border anim-appear-7 block lg:hidden"></hr>
@@ -792,7 +899,10 @@ export default function Category() {
                               ${art.measurement}
                               <br><div style='color: #fde68a;'>${art.tags.join(
                                 ", "
-                              )} | ${art.tags_Bangla.join(", ")}</div></div>`}
+                              )} | ${art.tags_Bangla.join(", ")}</div>${descriptionCaption(
+                                art.description,
+                                art.publication
+                              )}</div>`}
                             >
                               <Image
                                 src={art.imageUrl}
@@ -1020,52 +1130,45 @@ export default function Category() {
                             </div>
                           </div>
                         ))}
-                    {/* Poems */}
-                    {selectedCategory === "Poems" &&
-                      writingsByQC
-                        .filter((writing) => writing.category === "Poems")
+                    {/* Logos, Portraits, Prints, Tahera Khanam ... (lib/gallery.ts) */}
+                    {(() => {
+                      const g = findGallery(selectedCategory);
+                      if (!g) return null;
+                      return galleryItems(selectedCategory)
                         .slice(currentIndex, currentIndex + itemsPerPage)
-                        .map((art, index) => (
-                          <div className="" key={index}>
-                            <Link href={`/main/contents/writingByQC/${art.id}`}>
-                              <div className="relative group cursor-pointer">
-                                {art.imageUrl ? (
-                                  <Image
-                                    src={art.imageUrl}
-                                    alt={art.title}
-                                    width={500}
-                                    height={500}
-                                    objectFit="cover"
-                                    className="w-full lg:h-[20vw] h-[35vw] object-cover border-4 border-black mb-2 transition-all duration-500 ease-in-out group-hover:brightness-[.2] group-hover:border-8"
-                                  />
-                                ) : (
-                                  <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-black">
-                                    <span className="lg:text-4xl text-2xl font-bold text-center overflow-hidden text-ellipsis p-4">
-                                      {art.title}
-                                    </span>
-                                  </div>
-                                )}
-                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out">
-                                  <h1 className="text-white text-3xl font-bold custom-font">
-                                    View Writing
+                        .map((item) => {
+                          const [first, ...rest] = galleryLines(g, item);
+                          return (
+                            <div key={item.id}>
+                              <a data-fancybox data-src={item.imageUrl} data-caption={galleryCaption(g, item)}>
+                                <Image
+                                  src={item.imageUrl}
+                                  alt={item.title}
+                                  width={500}
+                                  height={500}
+                                  className={`w-full lg:h-[20vw] h-[35vw] border-4 border-black mb-2 hover:scale-105 ${
+                                    g.contain ? "object-contain bg-white p-2" : "object-cover"
+                                  }`}
+                                />
+                              </a>
+                              <div className="mb-2">
+                                <h1 className="text-center bangla-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
+                                  {first}
+                                </h1>
+                                {rest.map((line, i) => (
+                                  <h1 key={i} className="text-center bangla-font text-xs px-1 whitespace-nowrap text-ellipsis overflow-hidden">
+                                    {line}
                                   </h1>
-                                </div>
+                                ))}
                               </div>
-                            </Link>
-                            <div className="mb-2">
-                              <h1 className="text-center bangla-font text-lg px-1 whitespace-nowrap text-ellipsis overflow-hidden">
-                                {art.title} | {art.date_Bangla}
-                              </h1>
-                              <h1 className="text-center text-xs px-1">
-                                Published In: {art.publisher}
-                              </h1>
                             </div>
-                          </div>
-                        ))}
-                    {/* Prose */}
-                    {selectedCategory === "Prose" &&
+                          );
+                        });
+                    })()}
+                    {/* Poems, Prose, Juvenile Literature */}
+                    {WRITING_CATEGORIES.includes(selectedCategory) &&
                       writingsByQC
-                        .filter((writing) => writing.category === "Prose")
+                        .filter((writing) => writing.category === selectedCategory)
                         .slice(currentIndex, currentIndex + itemsPerPage)
                         .map((art, index) => (
                           <div className="" key={index}>
@@ -1096,7 +1199,8 @@ export default function Category() {
                             </Link>
                             <div className="mb-2">
                               <h1 className="text-center bangla-font text-lg px-1 whitespace-nowrap text-ellipsis overflow-hidden">
-                                {art.title} | {art.date_Bangla}
+                                {art.title}
+                                {art.date_Bangla ? ` | ${art.date_Bangla}` : ""}
                               </h1>
                               <h1 className="text-center text-xs px-1">
                                 Published In: {art.publisher}

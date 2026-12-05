@@ -107,7 +107,7 @@ const artCollection = (key: string, label: string, singular: string): Collection
 const writingRows = (opts: { author?: boolean; category?: boolean }): FieldRow[] => [
   [title(), text("subtitle", "Subtitle", ["Subtitle"])],
   opts.category
-    ? [{ name: "category", label: "Category", type: "select", options: ["Poems", "Prose"], csv: ["Category"] },
+    ? [{ name: "category", label: "Category", type: "select", options: ["Poems", "Prose", "Juvenile Literature"], csv: ["Category"] },
        text("publisher", "Organization / person / publisher", ["Organization/Person/Publisher", "Publisher"])]
     : text("publisher", "Organization / person / publisher", ["Organization/Person/Publisher", "Publisher"]),
   ...(opts.author ? [text("author", "Author / editor", ["Author/Editor", "Author"])] : []),
