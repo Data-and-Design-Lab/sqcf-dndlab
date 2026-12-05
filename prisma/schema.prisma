@@ -115,7 +115,7 @@ model MasterHead {
 model Calligraphy {
   id        String   @id @default(uuid())
   title     String
-  ogranization  String
+  organization  String
   link     String
   imageUrl  String
   date    String

@@ -1,3 +1,4 @@
+import { withMediaUrls } from '@/lib/media';
 import prisma from '@/api/prismaClient';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -20,7 +21,7 @@ const GET = async (req) => {
         // console.log("FROM ROUTE:",writing);
 
         if (writing) {
-            return NextResponse.json(writing);
+            return NextResponse.json(withMediaUrls(writing));
         } else {
             return NextResponse.json({ message: "writing not found" });
         }

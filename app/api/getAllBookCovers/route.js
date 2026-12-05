@@ -1,10 +1,11 @@
+import { withMediaUrls } from '@/lib/media';
 import prisma from '@/api/prismaClient';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     const bookCovers = await prisma.bookCover.findMany();
-    return new Response(JSON.stringify(bookCovers), {
+    return new Response(JSON.stringify(bookCovers.map(withMediaUrls)), {
       status: 200,
       headers: {
         'Content-Type': 'application/json',

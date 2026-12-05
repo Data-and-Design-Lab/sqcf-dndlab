@@ -1,10 +1,11 @@
+import { withMediaUrls } from '@/lib/media';
 import prisma from '@/api/prismaClient';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     const illustrations = await prisma.illustrationCard.findMany();
-    return new Response(JSON.stringify(illustrations), {
+    return new Response(JSON.stringify(illustrations.map(withMediaUrls)), {
       status: 200,
       headers: {
         'Content-Type': 'application/json',

@@ -14,9 +14,6 @@ RUN npm ci
 
 COPY . .
 
-# NEXT_PUBLIC_* values are inlined into the client bundle at build time
-ARG NEXT_PUBLIC_ACCESS_PASSWORD
-ENV NEXT_PUBLIC_ACCESS_PASSWORD=$NEXT_PUBLIC_ACCESS_PASSWORD
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm run build

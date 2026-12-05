@@ -22,19 +22,24 @@ services:
   app:
     build:
       context: .
-      args:
-        NEXT_PUBLIC_ACCESS_PASSWORD: ${NEXT_PUBLIC_ACCESS_PASSWORD:?Set NEXT_PUBLIC_ACCESS_PASSWORD in .env}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://sqcf:${POSTGRES_PASSWORD}@db:5432/sqcf?schema=public
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      # Where uploaded pictures/videos are written (inside the container) ...
+      MEDIA_DIR: /media
+      # ... and the public address they are served from (Caddy serves /media/* straight from disk)
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-https://sqcf.dndlab.xyz/media}
     depends_on:
       db:
         condition: service_healthy
     volumes:
       # Resized images from next/image survive rebuilds and restarts
       - imagecache:/app/.next/cache/images
+      # Pictures & videos live on the host, outside the project folder
+      - ${MEDIA_HOST_DIR:-/srv/sqcf-media}:/media
     # Bound to localhost only. Docker bypasses ufw, so never publish on 0.0.0.0.
-    # Tailscale forwards tailnet port 3000 to this port (see `tailscale serve`).
+    # Caddy (host) proxies sqcf.dndlab.xyz to this port; Tailscale also forwards tailnet port 3000 here.
     ports:
       - "127.0.0.1:3000:3000"
 

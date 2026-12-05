@@ -1,3 +1,4 @@
+import { withMediaUrls } from '@/lib/media';
 import prisma from '@/api/prismaClient';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -19,7 +20,7 @@ const GET = async (req) => {
 
         if (art) {
             // console.log("artwork found: ", art)
-            return NextResponse.json(art);
+            return NextResponse.json(withMediaUrls(art));
         } else {
             return NextResponse.json({ message: "Artwork not found" });
         }

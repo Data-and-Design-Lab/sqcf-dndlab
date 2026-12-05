@@ -36,3 +36,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database dumps
+*.sql
+
+# local copies of the live database (npm run db:pull)
+backups/
+# downloaded media archives
+*.zip

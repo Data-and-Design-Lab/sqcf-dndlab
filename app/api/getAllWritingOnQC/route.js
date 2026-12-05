@@ -1,10 +1,11 @@
+import { withMediaUrls } from '@/lib/media';
 import prisma from '@/api/prismaClient';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     const writing = await prisma.writingOnQC.findMany();
-    return new Response(JSON.stringify(writing), {
+    return new Response(JSON.stringify(writing.map(withMediaUrls)), {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
