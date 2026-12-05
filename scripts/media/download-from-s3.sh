@@ -22,7 +22,10 @@ done
 
 mkdir -p "$DEST" || { echo "Cannot create $DEST"; exit 1; }
 LIST="$(mktemp)"
-$COMPOSE exec -T db psql -U sqcf -d sqcf -At -c "$SQL" | sort -u > "$LIST"
+if ! $COMPOSE exec -T db psql -U sqcf -d sqcf -At -c "$SQL" | sort -u > "$LIST"; then
+  echo "Could not read the database (see the error above). Nothing was downloaded."
+  rm -f "$LIST"; exit 1
+fi
 TOTAL=$(wc -l < "$LIST")
 echo "Found $TOTAL linked files. Downloading into $DEST ..."
 

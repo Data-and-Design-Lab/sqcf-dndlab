@@ -9,12 +9,25 @@
 
 ## Current status (updated 2026-12-05)
 
-**The code is finished and tested locally, but NOT committed, pushed or deployed.** The live site is unchanged and still uses S3.
+**Committed and pushed to `master` by the user** (commits `9152ac7`, `20a0a8a`). Deploy runbook steps 1–2 done
+(backup `~/sqcf-backup-before-media-2026-12-05.sql`, 346K; `/srv/sqcf-media` created, owned by dndlabadmin, 755).
+The live site is still unchanged and still uses S3.
 
-**Deploy runbook step 1 is done** (backup: `~/sqcf-backup-before-media-2026-12-05.sql`, 346K, on the server).
+Steps 2b and 3 done: `ADMIN_PASSWORD` is in the server `.env`, and the S3 download finished: **85 downloaded, 2 failed**
+(the 2 book covers already broken on the live site; listed in `/srv/sqcf-media/.s3-missing.txt`), 325M in `/srv/sqcf-media`.
+Local, unpushed change: the download script now fails loudly if the DB query fails.
 
-**Next step:** runbook step 2 (create `/srv/sqcf-media`). Step 3 (the S3 download) needs the code pushed first,
-so the user still has to say whether to commit and push to `master` (Claude only commits when asked).
+**Finding (step 4):** `sqcf.dndlab.xyz` pointed to **the lab's VPS 68.65.121.90** (nginx), which forwarded to the lab
+server's app. **User decision: remove the VPS forwarding; serve straight from the lab server (103.221.253.25) via its Caddy**,
+like the other dndlab.xyz sites. DNS is at Namecheap.
+
+**Steps 4a–4c and 5 done:** Caddy now serves sqcf.dndlab.xyz directly (DNS A record → 103.221.253.25, cert issued). Checked from outside: site 200, `/media/paintings/IMG_3675.jpg` 200 image/jpeg 1.45 MB with range support, dot files 404. Live app still the old version (S3 links).
+
+Hairpin check passed: the app container fetches its own `/media` URL (200, 1450298 bytes), so no `extra_hosts` workaround is needed.
+
+**Step 7 done (switch-over is live):** rebuilt; `Batch 2 run: 1 migrations`, Next.js Ready. Verified from outside: all public APIs return `https://sqcf.dndlab.xyz/media/...` links (87, no S3 left); 85 of 87 load (the 2 missing book covers `book_covers/IMG_7953.jpg`, `book_covers/IMG_7964.jpg` are 404 as expected); image optimizer 200; `/admin` → login, `/dev/*` → `/admin`, admin API without login 401, old `/api/addPoster` 404. Visitors whose DNS still caches the old VPS address get 404 for direct `/media` links until their cache expires (Namecheap had the old record cached up to ~30 min).
+
+**Next step:** step 8 (the user logs in to https://sqcf.dndlab.xyz/admin in a browser and tests edit + upload). Step 4d (remove VPS nginx forwarding) after ~1 day.
 
 ---
 
@@ -41,7 +54,7 @@ so the user still has to say whether to commit and push to `master` (Claude only
 ## 3. Facts found (2026-12-05)
 
 - **Server:** Ubuntu with 17 TB disk (16 TB free). Several other projects run in Docker (jerimin, ganitbandhu, dndlab, lwm, un-workshop): **don't touch them**.
-- **Caddy** runs on the host on ports 80/443 (`/etc/caddy/Caddyfile`, with many `.bak-*` copies). The `caddy` user is in groups `caddy` and `www-data`. **`grep sqcf /etc/caddy/Caddyfile` found nothing**, so how sqcf.dndlab.xyz reaches `127.0.0.1:3000` is still **unknown** (an import? a wildcard? another proxy?). Find out in runbook step 4.
+- **Caddy** runs on the host on ports 80/443 (`/etc/caddy/Caddyfile`, with many `.bak-*` copies). The `caddy` user is in groups `caddy` and `www-data`. `grep sqcf /etc/caddy/Caddyfile` found nothing because sqcf.dndlab.xyz pointed to the lab's VPS **68.65.121.90** (nginx), which forwarded to the lab server. Being replaced by a direct Caddy block (runbook step 4).
 - Tailscale also serves tailnet ports 3000 and 3001. Leave them alone.
 - **Server checkout:** `~/app/sqcf-dndlab`, a clean clone of `github.com/Data-and-Design-Lab/sqcf-dndlab` (branch `master`). Containers: `sqcf-dndlab-app-1` and `sqcf-dndlab-db-1` (postgres 16.2).
 - **Live data:** arts 42 (paintings 15, drawings 12, sketches 15), book_covers 17, posters 12, illustrations_cards 10, writings_by_qc 8, writings_on_qc 7. Every other table is empty.
@@ -79,9 +92,16 @@ PC / laptop:  npm run db:pull  (ssh + pg_dump → local Postgres). Media always 
 - [x] `npx tsc --noEmit` is clean, `npm run build` passes, and lint shows only old warnings in the public pages.
 - [x] Local API tests passed: auth, every list, create/update/delete, import twice (the second run skipped all), a 40 MB chunked upload (byte-identical), path traversal and blocked extensions, and delete-in-use refused.
 - [ ] **Not tested yet:** the admin UI clicked through in a real browser; `db:pull` (needs an interactive ssh password); everything on the server.
-- [ ] Commit and push *(waiting for the user)*
+- [x] Commit and push (the user pushed to `master`)
 - [x] Deploy runbook step 1: live DB backed up (`~/sqcf-backup-before-media-2026-12-05.sql`, 346K)
-- [ ] Deploy runbook steps 2–9
+- [x] Deploy runbook step 2: `/srv/sqcf-media` created
+- [x] Deploy runbook step 2b: `ADMIN_PASSWORD` added to server `.env`
+- [x] Deploy runbook step 3: S3 download, 85 ok, 2 missing, 325M
+- [x] Deploy runbook steps 4–5: DNS moved off the VPS, Caddy serves the site and /media directly
+- [x] Deploy runbook step 7: rebuilt and live on self-hosted media (85/87 pictures load; 2 were already missing)
+- [ ] Deploy runbook step 8: browser test of /admin (login, edit, upload picture + video)
+- [ ] Optional: remove the unused `NEXT_PUBLIC_ACCESS_PASSWORD` line from the server `.env`
+- [ ] Step 4d: remove sqcf forwarding from the VPS 68.65.121.90 nginx (after ~1 day)
 - [ ] Remove the S3 entry from `next.config.mjs` `remotePatterns` once the live DB has no S3 URLs
 - [ ] Upload the 2 missing book covers if the originals turn up (maybe in the zip)
 - [ ] Later, if wanted: show videos on the public pages. They can be uploaded and attached now, but the public pages only render images.
@@ -102,19 +122,25 @@ cd ~/app/sqcf-dndlab && docker compose -f docker-compose.prod.yaml exec -T db pg
 sudo mkdir -p /srv/sqcf-media && sudo chown dndlabadmin:dndlabadmin /srv/sqcf-media && sudo chmod 755 /srv/sqcf-media
 ```
 
+**2b. Add `ADMIN_PASSWORD` to the server `.env` first.** `docker-compose.prod.yaml` now requires it, so every `docker compose` command (including the download script's DB query) fails without it. Adding it doesn't affect the running app until step 7. *(Learned the hard way: the first step-3 run found 0 files because of this.)*
+
 **3. Get the new code and download everything from S3.** `git pull` alone doesn't change the running site; only a rebuild does.
 ```bash
 cd ~/app/sqcf-dndlab && git pull && bash scripts/media/download-from-s3.sh /srv/sqcf-media
 ```
 Expect `Downloaded: 85 … Failed: 2` and about 323 MB.
 
-**4. Find how Caddy routes sqcf.dndlab.xyz:**
+**4. Serve sqcf.dndlab.xyz straight from the lab server** (decided 2026-12-05: no more forwarding through the VPS 68.65.121.90).
+
+4a. Back up the Caddyfile, append the sqcf block, validate (the running Caddy is not touched yet):
 ```bash
-sudo grep -rn "dndlab.xyz\|3000\|import" /etc/caddy/Caddyfile
-```
-Then back up the Caddyfile (`sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-sqcf-media`) and put this **inside** the sqcf site block, before its `reverse_proxy`. If there's no block, create one:
-```caddy
+sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-sqcf-$(date +%F) && sudo tee -a /etc/caddy/Caddyfile > /dev/null <<'CADDY'
+
+# SQCF archive (Docker app on 127.0.0.1:3000). Repo: ~/app/sqcf-dndlab. Media: /srv/sqcf-media
 sqcf.dndlab.xyz {
+	request_body {
+		max_size 32MB
+	}
 	handle_path /media/* {
 		@hidden path /.* */.*
 		respond @hidden 404
@@ -123,10 +149,21 @@ sqcf.dndlab.xyz {
 		header X-Content-Type-Options nosniff
 		file_server
 	}
-	reverse_proxy 127.0.0.1:3000
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
 }
+CADDY
+sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
-Check and reload: `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy`
+4b. In Namecheap → dndlab.xyz → Advanced DNS: change the `sqcf` record to an **A record → 103.221.253.25** (if it is a CNAME, delete it and add the A record).
+
+4c. Wait until Namecheap's nameserver gives the new address, then reload Caddy (it gets the HTTPS certificate straight away):
+```bash
+until [ "$(dig +short sqcf.dndlab.xyz @dns1.registrar-servers.com)" = "103.221.253.25" ]; do echo waiting; sleep 10; done; sudo systemctl reload caddy && echo reloaded
+```
+4d. Later (after a day, once everyone's DNS has updated): remove the sqcf forwarding from the VPS nginx, and check
+whether `tailscale serve` on port 3000 was only for that forwarding (if so, remove it too).
 
 **5. Check that media is served** (from anywhere):
 ```bash
@@ -195,3 +232,12 @@ Expect `Batch 2 run: 1 migrations`, then Next.js `Ready`.
 ## 8. Log
 - **2026-12-05** Investigated the S3 bucket, server and Caddy; agreed the plan; built the admin panel, media storage, migration and sync script; tested locally. While testing on a copy of the DB, found and fixed a migration bug: an untyped parameter made Postgres use regex `substring` and blank the links. Not committed yet.
 - **2026-12-05** Runbook step 1 done on the server: DB backup `~/sqcf-backup-before-media-2026-12-05.sql` (346K).
+- **2026-12-05** Code pushed to `master`. Runbook step 2 done: `/srv/sqcf-media` created.
+- **2026-12-05** `git pull` done on the server. First S3 download found 0 files because `ADMIN_PASSWORD` was missing from the server `.env` (compose refuses to run). Added step 2b; made the script fail loudly when the DB query fails.
+- **2026-12-05** Step 2b + 3 done: server `.env` has `ADMIN_PASSWORD`; S3 download 85 ok / 2 missing (325M).
+- **2026-12-05** Step 4: no sqcf block in Caddy; found sqcf.dndlab.xyz resolves to 68.65.121.90 (nginx), which proxies to the lab app. Waiting for the user's choice (DNS move vs nginx change).
+- **2026-12-05** User decided: drop the VPS 68.65.121.90 forwarding; point sqcf.dndlab.xyz DNS at the lab server and add a Caddy block. Runbook step 4 rewritten (4a–4d).
+- **2026-12-05** Step 4a done: sqcf block appended to the Caddyfile and validated (not reloaded yet).
+- **2026-12-05** Steps 4b, 4c, 5 done: DNS moved to the lab server, Caddy reloaded, site and /media verified from outside.
+- **2026-12-05** Hairpin check passed (container gets 200 from its own /media URL).
+- **2026-12-05** Step 7 done: rebuilt, migration ran, live site now uses /srv/sqcf-media. 85/87 pictures load (2 already missing). Admin protected; old endpoints gone.
