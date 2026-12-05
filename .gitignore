@@ -44,3 +44,6 @@ next-env.d.ts
 backups/
 # downloaded media archives
 *.zip
+
+# Original artwork files extracted from the Art zip (kept locally, not in git)
+/Art/

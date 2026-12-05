@@ -27,7 +27,11 @@ Hairpin check passed: the app container fetches its own `/media` URL (200, 14502
 
 **Step 7 done (switch-over is live):** rebuilt; `Batch 2 run: 1 migrations`, Next.js Ready. Verified from outside: all public APIs return `https://sqcf.dndlab.xyz/media/...` links (87, no S3 left); 85 of 87 load (the 2 missing book covers `book_covers/IMG_7953.jpg`, `book_covers/IMG_7964.jpg` are 404 as expected); image optimizer 200; `/admin` → login, `/dev/*` → `/admin`, admin API without login 401, old `/api/addPoster` 404. Visitors whose DNS still caches the old VPS address get 404 for direct `/media` links until their cache expires (Namecheap had the old record cached up to ~30 min).
 
-**Next step:** step 8 (the user logs in to https://sqcf.dndlab.xyz/admin in a browser and tests edit + upload). Step 4d (remove VPS nginx forwarding) after ~1 day.
+**Backlog A (4 bugs) fixed in code on the PC, not committed or deployed** (see section 8).
+
+**Next step:** user commits/pushes the A fixes (or asks Claude to), then on the server: back up the DB, `git pull`,
+`docker compose -f docker-compose.prod.yaml up -d --build` (runs migration `20261205130000_featured_art`). Still open:
+step 8 (browser test of the admin), step 4d (VPS forwarding) after ~1 day.
 
 ---
 
@@ -229,7 +233,53 @@ Expect `Batch 2 run: 1 migrations`, then Next.js `Ready`.
 | `docker-compose.prod.yaml`, `.env.example.prod` | Production config (media mount, admin password) |
 | `.env.example` | Laptop/PC config template |
 
-## 8. Log
+
+## 8. Backlog: missing / half-done features (audit 2026-12-05)
+
+Found by reading the public pages against the admin. Nothing here is started yet; the user decides the order.
+
+**A. Bugs on the live site: FIXED 2026-12-05 (code only, not committed/deployed yet)**
+1. Pagination: one `categoryItemCount()` + `totalPages` in `app/main/contents/page.tsx` drive the page count and
+   next/previous for every category (Drawings/Sketches page 2, Writings on QC, Poems, Prose).
+2. Public order: every `getAll*` sorts by `PUBLIC_ORDER` (`app/lib/order.ts`: createdAt asc, then id), the order
+   records were added in. Edits no longer move records.
+3. Landing/home page: new columns `arts.landingOrder` (int, null = not shown) and `arts.featuredHome` (bool), migration
+   `20261205130000_featured_art.ts` sets them to what the code used to hard-code. Admin fields "Landing page position"
+   and "Show on home page" (new field types `number` and `checkbox` in `collections.ts`/`RecordForm.tsx`). Both pages
+   read `/api/getFeaturedArt` (falls back to the first paintings when nothing is chosen). Also: an out-of-range
+   `?currentArtIndex` no longer crashes the landing page, a failed image preload no longer shows the error screen, and
+   the home page shows its error screen instead of staying black.
+4. Search now includes Writings by QC (grouped as Poems/Prose), writing results link to their real detail pages (was
+   `/category/writing/<id>`, a 404), and picture results show the Bangla title instead of repeating the English one.
+Tested on a throwaway DB copy: migration up/down, rename/move/remove/home-tick via the admin API, fallback, public order
+stable across edits; `tsc` clean, build passes. The PC's local DB has both new migrations applied.
+
+**B. In the admin but not on the public site (11 of 19 categories; all 0 records today)**
+Prints, Layouts (menu items greyed out), Logos, Portraits, Textiles & Garments, Calligraphy & Typography, Master Heads &
+Page Makeup, Record Sleeves & Crest Design (greyed out), Photographs (no menu item), Tahera Khanam painting + writing
+(greyed out). Needs: one generic public API driven by `app/lib/collections.ts`, and the 1,400-line contents page made
+config-driven so every category shows up automatically.
+
+**C. Writing sub-categories** Juvenile Literature, Story, Letters are greyed out in the menu; the admin category list
+only offers Poems/Prose. Needs: add the options + filters (small), plus content.
+
+**D. Videos/PDFs** can be uploaded and attached in the admin, but public pages only render images. Needs: video player
+in cards and the lightbox, PDF link; decide which categories (or a new "Videos" category) hold videos.
+
+**E. Placeholder pages** The 5 people pages under `/main/about/*` say "Under Development"; navbar "Catalog" and
+"Biography" go nowhere. Needs content from the user (bios, photos, what Catalog/Biography should be).
+
+**F. Operations**
+- No automatic backups. The DB and `/srv/sqcf-media` exist only on the lab server. Needs a nightly `pg_dump` + media
+  copy to another disk/machine, with a retention policy.
+- Rollout leftovers: step 8 (browser test of the admin), step 4d (VPS forwarding, ~2026-12-06), the 2 missing book
+  covers, remove S3 from `remotePatterns`, push local changes, `npm run db:pull` on PC + laptop (local DBs are
+  pre-migration), remove `NEXT_PUBLIC_ACCESS_PASSWORD` from the server `.env`.
+
+**G. Polish (optional)** Site metadata is just "SQCF" (no description or share images); the landing page reloads the
+whole page on every next/back; leftover `console.log`s.
+
+## 9. Log
 - **2026-12-05** Investigated the S3 bucket, server and Caddy; agreed the plan; built the admin panel, media storage, migration and sync script; tested locally. While testing on a copy of the DB, found and fixed a migration bug: an untyped parameter made Postgres use regex `substring` and blank the links. Not committed yet.
 - **2026-12-05** Runbook step 1 done on the server: DB backup `~/sqcf-backup-before-media-2026-12-05.sql` (346K).
 - **2026-12-05** Code pushed to `master`. Runbook step 2 done: `/srv/sqcf-media` created.
@@ -241,3 +291,5 @@ Expect `Batch 2 run: 1 migrations`, then Next.js `Ready`.
 - **2026-12-05** Steps 4b, 4c, 5 done: DNS moved to the lab server, Caddy reloaded, site and /media verified from outside.
 - **2026-12-05** Hairpin check passed (container gets 200 from its own /media URL).
 - **2026-12-05** Step 7 done: rebuilt, migration ran, live site now uses /srv/sqcf-media. 85/87 pictures load (2 already missing). Admin protected; old endpoints gone.
+- **2026-12-05** Audited missing/half-done features; listed them in section 8 (Backlog).
+- **2026-12-05** Fixed backlog A (pagination, public order, admin-controlled landing/home artworks, search). Tested locally on a DB copy; not deployed.

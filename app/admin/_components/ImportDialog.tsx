@@ -111,7 +111,7 @@ export function ImportDialog({
                       <td className="px-3 py-1.5 text-zinc-400">{i + 1}</td>
                       {previewFields.map((f) => (
                         <td key={f.name} className="max-w-[16rem] truncate px-3 py-1.5">
-                          {Array.isArray(r[f.name]) ? r[f.name].join(", ") : r[f.name]}
+                          {Array.isArray(r[f.name]) ? r[f.name].join(", ") : typeof r[f.name] === "boolean" ? (r[f.name] ? "yes" : "") : r[f.name]}
                         </td>
                       ))}
                     </tr>

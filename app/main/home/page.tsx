@@ -34,10 +34,6 @@ export default function Home() {
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const specificArtTitleArray = [
-    "Collecting Shapla",
-  ];
-
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isReady, setIsReady] = useState(false);
@@ -46,16 +42,16 @@ export default function Home() {
 
     const fetchData = async () => {
       try {
-        const fetchPromises = specificArtTitleArray.map((title) =>
-          fetch(`/api/getArt?title=${title}`).then((response) => {
-            if (!response.ok) {
-              throw new Error("Network response was not ok");
-            }
-            return response.json();
-          })
-        );
-        const results = await Promise.all(fetchPromises);
-        setArts(results);
+        // The artwork is chosen in the admin ("Show on home page").
+        const response = await fetch("/api/getFeaturedArt");
+        if (!response.ok) {
+          throw new Error("Network response was not ok");
+        }
+        const { home } = await response.json();
+        if (!home) {
+          throw new Error("No artwork to show");
+        }
+        setArts([home]);
         setIsReady(true);
       } catch (error) {
         console.error("Failed to fetch arts:", error);
@@ -68,8 +64,8 @@ export default function Home() {
     return;
   }, []);
 
-  if (!isReady || isLoading) return <div className="bg-black w-full h-full"></div>;
   if (error) return <ErrorScreen />;
+  if (!isReady || isLoading) return <div className="bg-black w-full h-full"></div>;
 
   Fancybox.bind("[data-fancybox]", {
     // Your custom options

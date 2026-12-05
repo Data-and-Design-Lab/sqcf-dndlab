@@ -133,60 +133,35 @@ export default function Category() {
   const [currentPage, setCurrentPage] = useState(1);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Requires updates for new categories
-  const handleNextPage = () => {
-    if(selectedCategory === "Paintings") {
-      if (
-        currentPage <
-        Math.ceil(
-          arts.filter((art) => art.type === selectedCategory.toLowerCase()).length / itemsPerPage
-        )
-      ) {
-        setCurrentPage(currentPage + 1);
-        setCurrentIndex(currentIndex + itemsPerPage);
-      }
-    } else if(selectedCategory === "Book Covers") {
-      if (
-        currentPage <
-        Math.ceil(
-          bookcovers.length / itemsPerPage
-        )
-      ) {
-        setCurrentPage(currentPage + 1);
-        setCurrentIndex(currentIndex + itemsPerPage);
-      }
-    } else if(selectedCategory === "Posters") {
-      if (
-        currentPage <
-        Math.ceil(
-          posters.length / itemsPerPage
-        )
-      ) {
-        setCurrentPage(currentPage + 1);
-        setCurrentIndex(currentIndex + itemsPerPage);
-      }
-    } else if(selectedCategory === "Illustrations & Cards") {
-      if (
-        currentPage <
-        Math.ceil(
-          illustrations.length / itemsPerPage
-        )
-      ) {
-        setCurrentPage(currentPage + 1);
-        setCurrentIndex(currentIndex + itemsPerPage);
-      }
+  // How many items the selected category has (used by the page count and next/previous).
+  const categoryItemCount = (category: string): number => {
+    switch (category) {
+      case "Paintings":
+      case "Drawings":
+      case "Sketches":
+        return arts.filter((art) => art.type === category.toLowerCase()).length;
+      case "Book Covers":
+        return bookcovers.length;
+      case "Posters":
+        return posters.length;
+      case "Illustrations & Cards":
+        return illustrations.length;
+      case "Writings on QC":
+        return writingsOnQC.length;
+      case "Poems":
+      case "Prose":
+        return writingsByQC.filter((w) => w.category === category).length;
+      default:
+        return 0;
     }
-   else if(selectedCategory === "Writing on QC") {
-    if (
-      currentPage <
-      Math.ceil(
-        writingsOnQC.length / itemsPerPage
-      )
-    ) {
+  };
+  const totalPages = Math.max(1, Math.ceil(categoryItemCount(selectedCategory) / itemsPerPage));
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
       setCurrentIndex(currentIndex + itemsPerPage);
     }
-  }
   };
 
   const handlePreviousPage = () => {
@@ -253,9 +228,13 @@ export default function Category() {
           ...item,
           source: "Illustration",
         })) as (Illustration & SearchResultBase)[]),
+        ...(writingsByQC.map((item) => ({
+          ...item,
+          source: "WritingByQC",
+        })) as (WritingOnQC & WritingByQC & SearchResultBase)[]),
         ...(writingsOnQC.map((item) => ({
           ...item,
-          source: "Writing",
+          source: "WritingOnQC",
         })) as (WritingOnQC & WritingByQC & SearchResultBase)[]),
       ];
       const matchedItems = allItems.filter(
@@ -291,6 +270,10 @@ export default function Category() {
         ? "Book Cover"
         : item.source === "Illustration"
         ? "Illustrations & Cards"
+        : item.source === "WritingOnQC"
+        ? "Writings on QC"
+        : item.source === "WritingByQC"
+        ? ("category" in item && item.category) || "Writings by QC"
         : item.source || "Unknown";
 
     // Directly use the item's type as the category name if it's from the Art source
@@ -313,7 +296,14 @@ export default function Category() {
   }
 
   function isExtendedWriting(item: SearchResult): item is ExtendedWriting {
-    return (item as ExtendedWriting).author !== undefined;
+    return item.source === "WritingByQC" || item.source === "WritingOnQC";
+  }
+
+  // Detail page of a writing found by search.
+  function writingHref(item: SearchResult): string {
+    return item.source === "WritingByQC"
+      ? `/main/contents/writingByQC/${item.id}`
+      : `/main/contents/writingOnQC/${item.id}`;
   }
 
   const [isLoading, setIsLoading] = useState(true);
@@ -1187,88 +1177,13 @@ export default function Category() {
 
                       {/* Page Number */}
                       <div>
-                        {(() => {
-                          let totalItems;
-                          switch (selectedCategory) {
-                            case "Paintings":
-                              totalItems = arts.filter(
-                                (art) => art.type === "paintings"
-                              ).length;
-                              break;
-                            case "Drawings":
-                              totalItems = arts.filter(
-                                (art) => art.type === "drawings"
-                              ).length;
-                              break;
-                            case "Sketches":
-                              totalItems = arts.filter(
-                                (art) => art.type === "sketches"
-                              ).length;
-                              break;
-                            case "Book Covers":
-                              totalItems = bookcovers.length;
-                              break;
-                            case "Posters":
-                              totalItems = posters.length;
-                              break;
-                            case "Illustrations & Cards":
-                              totalItems = illustrations.length;
-                              break;
-                            case "Writings on QC":
-                            case "Poems":
-                            case "Prose":
-                              totalItems = 1; // Assuming these categories inherently have only 1 page of items or are treated as such
-                              break;
-                            default:
-                              totalItems = 0; // Default or error case
-                          }
-
-                          const totalPages = Math.ceil(
-                            totalItems / itemsPerPage
-                          );
-
-                          return (
-                            <h1 className="text-center lg:text-base text-sm">
-                              Page: {currentPage} of {totalPages}
-                            </h1>
-                          );
-                        })()}
+                        <h1 className="text-center lg:text-base text-sm">
+                          Page: {currentPage} of {totalPages}
+                        </h1>
                       </div>
 
                       {/* Next Page Button */}
                       {(() => {
-                        let totalItems;
-                        switch (selectedCategory) {
-                          case "Paintings":
-                            totalItems = arts.filter(
-                              (art) => art.type === "paintings"
-                            ).length;
-                            break;
-                          case "Drawings":
-                            totalItems = arts.filter(
-                              (art) => art.type === "drawings"
-                            ).length;
-                            break;
-                          case "Sketches":
-                            totalItems = arts.filter(
-                              (art) => art.type === "sketches"
-                            ).length;
-                            break;
-                          case "Book Covers":
-                            totalItems = bookcovers.length;
-                            break;
-                          case "Posters":
-                            totalItems = posters.length;
-                            break;
-                          case "Illustrations & Cards":
-                            totalItems = illustrations.length;
-                            break;
-                          // Include other categories with their respective logic for totalItems
-                          default:
-                            totalItems = 0; // Handle any categories not explicitly mentioned
-                        }
-
-                        const totalPages = Math.ceil(totalItems / itemsPerPage);
                         const isLastPage = currentPage >= totalPages;
 
                         return (
@@ -1314,7 +1229,7 @@ export default function Category() {
                         <div className="grid lg:grid-cols-3 grid-cols-2 gap-2 items-center justify-center">
                           {items.map((result, index) => (
                             <div key={index} className="anim-appear-3">
-                              {result.source !== "Writing" ? (
+                              {!isExtendedWriting(result) ? (
                                 <a
                                   data-fancybox
                                   data-src={`${result.imageUrl}`}
@@ -1337,7 +1252,7 @@ export default function Category() {
                                 </a>
                               ) : (
                                 <div>
-                                  <Link href={`/category/writing/${result.id}`}>
+                                  <Link href={writingHref(result)}>
                                     <div className="relative group cursor-pointer">
                                       {result.imageUrl ? (
                                         <Image
@@ -1369,24 +1284,23 @@ export default function Category() {
                                 <h1 className="text-center text-base font-bold px-1 whitespace-nowrap text-ellipsis overflow-hidden">
                                   {result.title}
                                 </h1>
-                                {result.source !== "Writing" ? (
-                                  <h1 className="text-center bangla-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
-                                    ( {result.title} )
-                                  </h1>
+                                {!isExtendedWriting(result) ? (
+                                  "title_Bangla" in result && result.title_Bangla ? (
+                                    <h1 className="text-center bangla-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
+                                      ( {result.title_Bangla} )
+                                    </h1>
+                                  ) : null
                                 ) : (
                                   <div>
-                                    <h1 className="text-center bangla-font text-2xl px-1 whitespace-nowrap text-ellipsis overflow-hidden">
-                                      {result.title}
-                                    </h1>
-                                    {isExtendedWriting(result) && (
-                                      <div>
-                                        <h1 className="text-center custom-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
-                                          Written By: {result.author}
-                                        </h1>
-                                        <h1 className="text-center custom-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
-                                          Published By: {result.publisher}
-                                        </h1>
-                                      </div>
+                                    {result.author && (
+                                      <h1 className="text-center custom-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
+                                        Written By: {result.author}
+                                      </h1>
+                                    )}
+                                    {result.publisher && (
+                                      <h1 className="text-center custom-font text-base px-1 whitespace-nowrap text-ellipsis overflow-hidden">
+                                        Published By: {result.publisher}
+                                      </h1>
                                     )}
                                   </div>
                                 )}

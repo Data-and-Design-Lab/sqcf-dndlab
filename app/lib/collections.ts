@@ -9,7 +9,9 @@ export type FieldType =
   | "tags"      // string[] stored as Postgres text[]
   | "media"     // relative path inside the media folder, e.g. "paintings/IMG_1.jpg"
   | "url"
-  | "select";   // free text with suggestions
+  | "select"    // free text with suggestions
+  | "number"    // whole number, empty = null
+  | "checkbox"; // yes / no
 
 export interface Field {
   name: string;            // Prisma field / DB column
@@ -19,6 +21,7 @@ export interface Field {
   bangla?: boolean;        // renders with Bangla font hint
   options?: string[];      // for "select"
   placeholder?: string;
+  help?: string;           // short hint under the field
   csv?: string[];          // CSV header names accepted for this field (first = template header)
 }
 
@@ -79,10 +82,24 @@ const artRows = (): FieldRow[] => [
   tags(),
 ];
 
+// Which artworks the landing page slideshow and the home page show (only the "arts" table has these).
+const featuredRow = (): Field[] => [
+  {
+    name: "landingOrder", label: "Landing page position", type: "number", placeholder: "Not shown",
+    help: "1 = first slide of the landing page. Leave empty to keep it off the landing page.",
+    csv: ["Landing Page Position"],
+  },
+  {
+    name: "featuredHome", label: "Show on home page", type: "checkbox",
+    help: "The big picture on the home page. If several are ticked, the most recently edited one is used.",
+    csv: ["Show on Home Page"],
+  },
+];
+
 const artCollection = (key: string, label: string, singular: string): Collection => ({
   key, label, singular, group: "Artworks", model: "art",
   where: { type: key }, mediaFolder: key, uppercaseTitle: true,
-  rows: artRows(), listColumns: ["year", "medium"],
+  rows: [...artRows(), featuredRow()], listColumns: ["year", "medium", "landingOrder"],
 });
 
 // ---------- writings ----------
@@ -264,6 +281,11 @@ export function sanitizeRecord(c: Collection, input: Record<string, unknown>): R
     if (f.type === "tags") {
       const arr = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [];
       out[f.name] = arr.map((t) => String(t).trim()).filter(Boolean);
+    } else if (f.type === "number") {
+      const n = typeof v === "number" ? v : parseInt(String(v ?? "").trim(), 10);
+      out[f.name] = Number.isFinite(n) ? Math.trunc(n) : null;
+    } else if (f.type === "checkbox") {
+      out[f.name] = v === true || ["true", "yes", "y", "1", "x"].includes(String(v ?? "").trim().toLowerCase());
     } else {
       out[f.name] = v == null ? "" : String(v).trim();
     }

@@ -89,16 +89,6 @@ export default function Home() {
   const [error, setError] = useState('');
   const [isReady, setIsReady] = useState(false);
 
-  const specificArtTitleArray = [
-    "Boat in moonlight",
-    "High noon",
-    "Independence",
-    "Collecting Shapla",
-    "Quest for Self-9",
-    "Quest for Self-45",
-    "Quest for self-63",
-  ];
-
   const colorArray = [
     // "#ec1f2e",
     // "#FBA834",
@@ -142,30 +132,27 @@ export default function Home() {
 
   useEffect(() => {
 
-    let params = new URLSearchParams(window.location.search);
-    let indexFromUrl = params.get('currentArtIndex');
-    console.log("Current Index: ", indexFromUrl)
-    if (indexFromUrl) {
-      setCurrentArtIndex(Number(indexFromUrl));
-    } else {
-      setCurrentArtIndex(Number('0'));
-    }
+    const params = new URLSearchParams(window.location.search);
+    const indexFromUrl = Number(params.get('currentArtIndex') ?? 0);
 
     const fetchData = async () => {
 
       try {
-        const fetchPromises = specificArtTitleArray.map(title =>
-          fetch(`/api/getArt?title=${title}`).then(response => {
-            if (!response.ok) {
-              throw new Error('Network response was not ok');
-            }
-            // console.log("Response: ", response.json())
-            return response.json();
-          })
-        );
-        const results = await Promise.all(fetchPromises);
-        setArts(results);
-        await preloadImages(results);
+        // The slideshow artworks and their order are chosen in the admin ("Landing page position").
+        const response = await fetch('/api/getFeaturedArt');
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        const { landing } = await response.json();
+        if (!Array.isArray(landing) || landing.length === 0) {
+          throw new Error('No artworks to show');
+        }
+        // An old or edited link may point past the end of the list.
+        const index = Number.isInteger(indexFromUrl) && indexFromUrl >= 0 && indexFromUrl < landing.length ? indexFromUrl : 0;
+        setArts(landing);
+        setCurrentArtIndex(index);
+        // A picture that fails to preload shouldn't take the whole page down.
+        await preloadImages(landing, index).catch(() => {});
       } catch (error) {
         console.error('Failed to fetch arts:', error);
         setError('Failed to load artworks. Please try again later.');

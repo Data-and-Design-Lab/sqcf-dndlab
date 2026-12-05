@@ -30,6 +30,8 @@ model Art {
   type      String
   tags      String[]
   tags_Bangla String[]
+  landingOrder Int?                    // position in the landing page slideshow; null = not shown
+  featuredHome Boolean @default(false) // the big picture on the home page
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

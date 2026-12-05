@@ -1,10 +1,11 @@
 import { withMediaUrls } from '@/lib/media';
+import { PUBLIC_ORDER } from '@/lib/order';
 import prisma from '@/api/prismaClient';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const illustrations = await prisma.illustrationCard.findMany();
+    const illustrations = await prisma.illustrationCard.findMany({ orderBy: PUBLIC_ORDER });
     return new Response(JSON.stringify(illustrations.map(withMediaUrls)), {
       status: 200,
       headers: {

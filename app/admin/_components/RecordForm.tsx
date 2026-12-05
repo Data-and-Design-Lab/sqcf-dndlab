@@ -14,7 +14,7 @@ type Values = Record<string, any>;
 
 export function emptyValues(c: Collection): Values {
   const v: Values = {};
-  for (const f of allFields(c)) v[f.name] = f.type === "tags" ? [] : "";
+  for (const f of allFields(c)) v[f.name] = f.type === "tags" ? [] : f.type === "checkbox" ? false : "";
   return v;
 }
 
@@ -53,14 +53,29 @@ export function RecordForm({
     onSaved(json);
   };
 
-  const renderField = (f: Field) => (
-    <label key={f.name} className="block min-w-0">
-      <span className="mb-1 block text-xs font-medium text-zinc-600">
-        {f.label}{f.required && <span className="text-red-500"> *</span>}
-      </span>
-      <FieldInput field={f} value={values[f.name]} onChange={(v) => set(f.name, v)} collection={collection} onUploading={setUploading} />
-    </label>
-  );
+  const renderField = (f: Field) =>
+    f.type === "checkbox" ? (
+      <label key={f.name} className="flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 sm:mt-5">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 shrink-0 accent-zinc-900"
+          checked={!!values[f.name]}
+          onChange={(e) => set(f.name, e.target.checked)}
+        />
+        <span>
+          <span className="block text-sm font-medium text-zinc-800">{f.label}</span>
+          {f.help && <span className="mt-0.5 block text-xs text-zinc-500">{f.help}</span>}
+        </span>
+      </label>
+    ) : (
+      <label key={f.name} className="block min-w-0">
+        <span className="mb-1 block text-xs font-medium text-zinc-600">
+          {f.label}{f.required && <span className="text-red-500"> *</span>}
+        </span>
+        <FieldInput field={f} value={values[f.name]} onChange={(v) => set(f.name, v)} collection={collection} onUploading={setUploading} />
+        {f.help && <span className="mt-1 block text-xs text-zinc-500">{f.help}</span>}
+      </label>
+    );
 
   return (
     <Drawer
@@ -119,6 +134,14 @@ function FieldInput({
           <input list={`opts-${field.name}`} className={inputCls} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
           <datalist id={`opts-${field.name}`}>{field.options?.map((o) => <option key={o} value={o} />)}</datalist>
         </>
+      );
+    case "number":
+      return (
+        <input
+          type="number" min={1} step={1} inputMode="numeric"
+          placeholder={field.placeholder} className={inputCls}
+          value={value ?? ""} onChange={(e) => onChange(e.target.value)}
+        />
       );
     case "url":
       return <input type="url" placeholder="https://" className={inputCls} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
