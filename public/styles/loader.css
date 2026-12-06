@@ -8,7 +8,7 @@
 
   .loading-bar-container {
     width: 80%;
-    background-color: #555;
+    background-color: rgb(var(--c-zinc-600, 85 85 85));
     height: 5px;
     overflow: hidden;
   }
@@ -16,7 +16,7 @@
   .loading-bar {
     height: 5px;
     width: 70%;
-    background-color: white; /* Adjust this color as needed */
+    background-color: rgb(var(--c-white, 255 255 255)); /* follows the theme */
     animation: loadingBarAnimation 2s infinite linear;
   }
 

@@ -1147,7 +1147,7 @@ export default function Category() {
                                   width={500}
                                   height={500}
                                   className={`w-full lg:h-[20vw] h-[35vw] border-4 border-black mb-2 hover:scale-105 ${
-                                    g.contain ? "object-contain bg-white p-2" : "object-cover"
+                                    g.contain ? "object-contain bg-[#fff] p-2" : "object-cover"
                                   }`}
                                 />
                               </a>
@@ -1184,14 +1184,14 @@ export default function Category() {
                                     className="w-full lg:h-[20vw] h-[35vw] object-cover border-4 border-black mb-2 transition-all duration-500 ease-in-out group-hover:brightness-[.2] group-hover:border-8"
                                   />
                                 ) : (
-                                  <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-black">
+                                  <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-[#000]">
                                     <span className="lg:text-4xl text-2xl font-bold text-center overflow-hidden text-ellipsis p-4">
                                       {art.title}
                                     </span>
                                   </div>
                                 )}
                                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out">
-                                  <h1 className="text-white text-3xl font-bold custom-font">
+                                  <h1 className="text-[#fff] text-3xl font-bold custom-font">
                                     View Writing
                                   </h1>
                                 </div>
@@ -1226,14 +1226,14 @@ export default function Category() {
                                     className="w-full lg:h-[20vw] h-[35vw] object-cover border-4 border-black mb-2 transition-all duration-500 ease-in-out group-hover:brightness-[.2] group-hover:border-8"
                                   />
                                 ) : (
-                                  <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-black">
+                                  <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-[#000]">
                                     <span className="lg:text-4xl text-2xl font-bold text-center overflow-hidden text-ellipsis p-4 bangla-font">
                                       {art.title}
                                     </span>
                                   </div>
                                 )}
                                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out">
-                                  <h1 className="text-white text-3xl font-bold custom-font">
+                                  <h1 className="text-[#fff] text-3xl font-bold custom-font">
                                     View Writing
                                   </h1>
                                 </div>
@@ -1368,14 +1368,14 @@ export default function Category() {
                                           className="w-full lg:h-[20vw] h-[35vw] object-cover border-4 border-black mb-2 transition-all duration-500 ease-in-out group-hover:brightness-[.2] group-hover:border-8"
                                         />
                                       ) : (
-                                        <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-black">
+                                        <div className="w-full lg:h-[20vw] h-[35vw] flex items-center justify-center border-4 border-black mb-2 bg-gray-100 transition-all duration-500 ease-in-out group-hover:brightness-[0.2] group-hover:border-8 group-hover:text-gray-100 text-[#000]">
                                           <span className="lg:text-4xl text-2xl font-bold text-center overflow-hidden text-ellipsis p-4">
                                             {result.title}
                                           </span>
                                         </div>
                                       )}
                                       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out">
-                                        <h1 className="text-white text-3xl font-bold custom-font">
+                                        <h1 className="text-[#fff] text-3xl font-bold custom-font">
                                           View Writing
                                         </h1>
                                       </div>

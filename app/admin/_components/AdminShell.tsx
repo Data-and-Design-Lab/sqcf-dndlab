@@ -71,7 +71,7 @@ export function AdminShell({ settings, children }: { settings: AdminSettings; ch
 
   return (
     <AdminProvider settings={settings}>
-      <div className="min-h-screen bg-zinc-50 text-zinc-900">
+      <div className="theme-fixed min-h-screen bg-zinc-50 text-zinc-900">
         {/* desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 hidden w-64 bg-zinc-900 lg:block">{nav}</aside>
         {/* mobile sidebar */}

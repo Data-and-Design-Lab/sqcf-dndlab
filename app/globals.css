@@ -2,6 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Light / dark theme -------------------------------------------------------------------
+   Dark is the default: the colour variables are unset and every token falls back to Tailwind's
+   value (see tailwind.config.ts). The ThemeToggle in the navbar adds `light` to <html> and keeps
+   the choice in localStorage ("sqcf-theme"); a script in app/layout.tsx applies it before paint. */
+html.light {
+    --c-black: 247 244 238;      /* page background: warm paper */
+    --c-white: 28 25 23;         /* main text */
+    --c-zinc-200: 68 64 60;
+    --c-zinc-300: 68 64 60;      /* secondary text */
+    --c-zinc-400: 87 83 78;
+    --c-zinc-500: 120 113 108;
+    --c-zinc-600: 168 162 158;   /* disabled menu items */
+    --c-zinc-700: 214 208 199;   /* button hover */
+    --c-zinc-800: 205 199 192;   /* disabled nav links */
+    --c-zinc-900: 234 228 218;   /* buttons */
+    --c-gray-300: 68 64 60;
+    --c-gray-800: 231 229 228;
+    --c-amber-200: 146 64 14;    /* accents (tags, counts): dark amber on paper */
+    --sb-track: #e9e3d8;
+    --sb-thumb: #b9b0a2;
+    --sb-thumb-hover: #968c7d;
+}
+
+/* Parts with their own fixed design (landing showcase, admin) ignore the theme: `initial` makes
+   the variables invalid there, so the tokens use their fallback (original) colours. */
+.theme-fixed {
+    --c-black: initial;
+    --c-white: initial;
+    --c-zinc-200: initial;
+    --c-zinc-300: initial;
+    --c-zinc-400: initial;
+    --c-zinc-500: initial;
+    --c-zinc-600: initial;
+    --c-zinc-700: initial;
+    --c-zinc-800: initial;
+    --c-zinc-900: initial;
+    --c-gray-300: initial;
+    --c-gray-800: initial;
+    --c-amber-200: initial;
+}
+
+@layer base {
+    /* Plain <hr> lines: a soft rule in both themes. */
+    hr { border-color: rgb(var(--c-rule, 229 231 235)); }
+    html.light { --c-rule: 214 208 199; }
+    .theme-fixed { --c-rule: initial; }
+}
 
 body {
     background-color: whitesmoke;
@@ -15,17 +62,17 @@ body {
   }
 
   ::-webkit-scrollbar-track {
-    background: #2e2e2e; /* Dark track/background color */
+    background: var(--sb-track, #2e2e2e); /* Dark track/background color */
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #555; /* Darker thumb color */
+    background: var(--sb-thumb, #555); /* Darker thumb color */
     border-radius: 5px; /* Rounded corners on the thumb */
   }
 
   /* Handle scrollbar thumb hover */
   ::-webkit-scrollbar-thumb:hover {
-    background: #777; /* Slightly lighter thumb color on hover for better visibility */
+    background: var(--sb-thumb-hover, #777); /* Slightly lighter thumb color on hover for better visibility */
   }
 
   ::-webkit-scrollbar-button {
@@ -35,6 +82,5 @@ body {
   /* Custom scrollbar for Firefox */
   * {
     scrollbar-width: thin; /* Can be "auto", "thin", or "none" */
-    scrollbar-color: #555 #2e2e2e; /* thumb and track color */
+    scrollbar-color: var(--sb-thumb, #555) var(--sb-track, #2e2e2e); /* thumb and track color */
   }
-

@@ -17,7 +17,7 @@ export default function Tahera() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
-    <main className="bg-[#000000] text-white min-h-[100dvh] w-full">
+    <main className="bg-black text-white min-h-[100dvh] w-full">
       <Navbar isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
       {!isMenuOpen && (

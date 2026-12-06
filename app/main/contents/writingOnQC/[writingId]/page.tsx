@@ -145,7 +145,7 @@ export default function Writing({ params }: { params: { writingId: string } }) {
                   <Link
                     href={writings[0].link}
                     target="blank"
-                    className="bg-amber-300 text-black p-4 rounded-sm hover:bg-amber-200"
+                    className="bg-amber-300 text-[#000] p-4 rounded-sm hover:bg-[#fde68a]"
                   >
                     LINK TO ORIGINAL ARTICLE
                   </Link>

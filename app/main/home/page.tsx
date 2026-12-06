@@ -72,7 +72,7 @@ export default function Home() {
   });
 
   return (
-    <main className="bg-[#000000] text-white h-max-screen w-full">
+    <main className="bg-black text-white h-max-screen w-full">
 
       <div className="flex flex-col">
 
@@ -99,7 +99,7 @@ export default function Home() {
               </Link>
             </div>
             <div className="lg:flex hidden mr-16 mt-20">
-              <hr className="border-gray-50 mt-14 border-2 mx-auto w-[80dvw] lg:hidden block"></hr>
+              <hr className="border-white mt-14 border-2 mx-auto w-[80dvw] lg:hidden block"></hr>
               <div className="lg:flex lg:justify-center">
                 <div className="lg:mx-0 mx-6">
                   <div className="perspective-container">

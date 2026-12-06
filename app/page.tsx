@@ -173,7 +173,7 @@ export default function Home() {
   Fancybox.bind("[data-fancybox-2]", {});
 
   return (
-    <main className="bg-black">
+    <main className="bg-black theme-fixed">
       <div className={classnames("bg-black w-[100vw] h-[100dvh] absolute top-0 left-0 z-50", {"fade-in": !isLoading && isReady} )}></div>
 
       <div className={`flex flex-col ${isMenuVisible ? 'hidden' : ''} ${isDescriptionVisible ? 'hidden' : ''}`}>

@@ -7,7 +7,7 @@
 
 ---
 
-## Current status (updated 2026-12-05)
+## Current status (updated 2026-12-06)
 
 **Committed and pushed to `master` by the user** (commits `9152ac7`, `20a0a8a`). Deploy runbook steps 1–2 done
 (backup `~/sqcf-backup-before-media-2026-12-05.sql`, 346K; `/srv/sqcf-media` created, owned by dndlabadmin, 755).
@@ -31,8 +31,12 @@ Hairpin check passed: the app container fetches its own `/media` URL (200, 14502
 `~/sqcf-backup-before-featured-2026-12-05.sql`; `Batch 3 run: 1 migrations`). Verified live: landing has the same 7
 paintings in order, home = COLLECTING SHAPLA, public lists sorted by date added, all pages 200.
 
-**Client material folder imported into the code (2026-12-05, NOT committed/deployed yet)**: see section 9. New public
-categories (backlog B + Juvenile Literature from C), Tahera Khanam page, and an import script with 127 new items.
+**Client material folder imported into the code**: see section 9. New public categories (backlog B + Juvenile
+Literature from C), Tahera Khanam page, and an import script with 127 new items. Committed and pushed (`26da238`);
+server update and the import run not confirmed yet.
+
+**Light/dark mode (2026-12-06, NOT committed/deployed yet)**: sun/moon button in the navbar; dark stays the default,
+the visitor's choice is kept in localStorage (`sqcf-theme`). See section 7 (File map) for how it works. No migration.
 
 **Next step:** (1) user commits + pushes; (2) server: `cd ~/app/sqcf-dndlab && git pull && docker compose -f
 docker-compose.prod.yaml up -d --build` (no migration this time); (3) on the PC (has `SQCF-ArtGallery/`):
@@ -246,6 +250,8 @@ Expect `Batch 2 run: 1 migrations`, then Next.js `Ready`.
 | `app/lib/gallery.ts` | Contents-page categories shown with the generic grid (Prints, Logos, Portraits, Tahera ...) |
 | `app/api/getGallery/[collection]/route.ts` | Public read API for those categories (allow-list of admin collection keys) |
 | `scripts/gallery-import/` | `build-manifest.py` (client sheets/Word files -> `manifest.json`), `import.mjs` (adds them via the admin API) |
+| `tailwind.config.ts`, `app/globals.css` | Theme: the colour names used by the public pages (`black`, `white`, `zinc-200..900`, `gray-300/800`, `amber-200`) read CSS variables that `html.light` sets; unset = original dark colours. `theme-fixed` (landing page, admin) resets them. Colours that must never change (text on pictures) use arbitrary values like `text-[#fff]` |
+| `app/components/ThemeToggle.js`, `app/layout.tsx` | Toggle button (navbar) and the inline script that applies the saved theme before paint |
 
 
 ## 8. Backlog: missing / half-done features (audit 2026-12-05)
@@ -345,3 +351,4 @@ The poem "ঘরে ফেরার দিন মনে" has `** সেন্ট
 - **2026-12-05** Fixed backlog A (pagination, public order, admin-controlled landing/home artworks, search). Tested locally on a DB copy; not deployed.
 - **2026-12-05** Backlog A deployed (`Batch 3 run: 1 migrations`) and verified on the live site.
 - **2026-12-05** Went through `SQCF-ArtGallery/`: enabled the 11 empty public categories + Juvenile Literature, Tahera Khanam page, painting texts in the lightbox, verse layout fix; import script for 127 new items. Tested on a DB copy; not committed or deployed (section 9).
+- **2026-12-06** Added light mode next to the existing dark look (navbar toggle, dark default, saved per browser). Landing showcase and admin unchanged. Screenshots checked in both modes (home, contents, about, Tahera, writing pages, phone width, landing, admin login); tsc, lint, build OK. Not committed.

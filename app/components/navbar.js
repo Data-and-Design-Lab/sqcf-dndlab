@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ThemeToggle from "./ThemeToggle";
 
 const Navbar = ({ isMenuOpen, setIsMenuOpen }) => {
   const pathname = usePathname();
@@ -32,7 +33,8 @@ const Navbar = ({ isMenuOpen, setIsMenuOpen }) => {
                     SQCF
                   </span>
                 </a>
-                <div className="flex md:order-2 space-x-3 md:space-x-0 rtl:space-x-reverse">
+                <div className="flex items-center md:order-2 space-x-3 md:space-x-0 rtl:space-x-reverse">
+                  <ThemeToggle colorClass="text-zinc-600 hover:text-black" />
                   <button
                     onClick={toggleMenu}
                     data-collapse-toggle="navbar-sticky"
@@ -129,7 +131,8 @@ const Navbar = ({ isMenuOpen, setIsMenuOpen }) => {
                   SQCF
                 </span>
               </a>
-              <div className="flex md:order-2 space-x-3 md:space-x-0 rtl:space-x-reverse">
+              <div className="flex items-center md:order-2 space-x-3 md:space-x-0 rtl:space-x-reverse">
+                <ThemeToggle />
                 <button
                   onClick={toggleMenu}
                   data-collapse-toggle="navbar-sticky"

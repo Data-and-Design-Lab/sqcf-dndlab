@@ -70,7 +70,7 @@ export default function About() {
     // Your custom options
   });
 
-  return <main className="bg-[#000000] text-white h-fit w-full">
+  return <main className="bg-black text-white h-fit w-full">
     <div className="flex flex-col">
 
       {/* Navbar */}

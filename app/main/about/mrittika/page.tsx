@@ -12,7 +12,7 @@ export default function Mrittika() {
     setIsMenuOpen(!isMenuOpen);
   };
 
-  return <main className="bg-[#000000] h-[100dvh] w-[100dvw] text-white p-8">
+  return <main className="bg-black h-[100dvh] w-[100dvw] text-white p-8">
     <div className="h-full w-full flex flex-col items-center justify-center">
 
     <div className="anim-appear-3 z-50">

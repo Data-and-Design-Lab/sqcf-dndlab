@@ -8,7 +8,7 @@ export const metadata = { title: "Log in · SQCF Admin", robots: { index: false 
 export default function LoginPage() {
   if (isAdmin()) redirect("/admin");
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4">
+    <div className="theme-fixed flex min-h-screen items-center justify-center bg-zinc-50 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">SQCF Admin</h1>
